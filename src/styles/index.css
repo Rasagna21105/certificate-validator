@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --color-primary: #6366f1;
+    --color-primary-glow: rgba(99, 102, 241, 0.3);
+    /* Reduced glow opacity for light mode */
+    --color-secondary: #ec4899;
+    --color-text: #0f172a;
+    /* Slate 900 */
+    --color-text-muted: #64748b;
+    /* Slate 500 */
+    --color-border: #e2e8f0;
+    /* Slate 200 */
+    --color-danger: #ef4444;
+    --color-success: #22c55e;
+    --color-surface-hover: #f1f5f9;
+    /* Slate 100 */
+
+    --radius-sm: 0.375rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-full: 9999px;
+
+    --glass-bg: rgba(255, 255, 255, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.5);
+    --glass-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+
+    /* HSL values for badge opacity helpers */
+    --success-hue: 142;
+    --success-sat: 71%;
+    --success-lig: 45%;
+
+    --danger-hue: 0;
+    --danger-sat: 84%;
+    --danger-lig: 60%;
+}
+
+@layer base {
+    body {
+        @apply bg-background text-[var(--color-text)] antialiased selection:bg-primary-500/30;
+    }
+}
+
+@layer utilities {
+    .glass {
+        @apply bg-white/70 backdrop-blur-xl border border-white/40 shadow-sm;
+    }
+
+    .glass-card {
+        @apply bg-white/80 backdrop-blur-md border border-slate-200/60 shadow-xl;
+    }
+
+    .text-glow {
+        text-shadow: 0 0 40px rgba(99, 102, 241, 0.5);
+    }
+}
