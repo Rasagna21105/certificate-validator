@@ -2,16 +2,17 @@ import React, { useState } from 'react';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
-import { ipfsService, blockchainService, mockDelay } from '../services/mockServices';
 import { Upload, FileText, CheckCircle, Lock, Database } from 'lucide-react';
 
 const IssuerDashboard = () => {
     const [file, setFile] = useState(null);
-    const [studentAddress, setStudentAddress] = useState('');
-    const [docType, setDocType] = useState('');
+    const [rollNo, setRollNo] = useState('');
+const [degree, setDegree] = useState('');
+
     const [collegeName, setCollegeName] = useState('');
     const [isProcessing, setIsProcessing] = useState(false);
     const [result, setResult] = useState(null);
+    const [studentEmail, setStudentEmail] = useState("");
 
     const handleFileChange = (e) => {
         if (e.target.files[0]) {
@@ -20,36 +21,59 @@ const IssuerDashboard = () => {
     };
 
     const handleIssue = async () => {
-        if (!file || !studentAddress || !collegeName) return;
-
-        try {
-            setIsProcessing(true);
-            const ipfsHash = await ipfsService.uploadElement(file);
-            const signature = await blockchainService.signHash(ipfsHash, 'issuer_1');
-            const tx = await blockchainService.storeRecord({
-                student: studentAddress,
-                ipfsHash,
-                signature,
-                type: docType,
-                issuer: collegeName // Passed as issuer
-            });
-
-            console.log(tx);
-            setResult({
-                ipfsHash,
-                signature,
-                txHash: tx.txHash
-            });
-            setFile(null);
-            setStudentAddress('');
-            setDocType('');
-            setCollegeName('');
-        } catch (error) {
-            console.error(error);
-        } finally {
-            setIsProcessing(false);
+        if (!file || !rollNo || !studentEmail || !collegeName || !degree) {
+          alert("Fill all fields and upload PDF");
+          return;
         }
-    };
+      
+        try {
+          setIsProcessing(true);
+      
+          const token = localStorage.getItem("token");
+          console.log("TOKEN:", token);
+      
+          const formData = new FormData();
+          formData.append("rollNo", rollNo);
+          formData.append("studentEmail", studentEmail);
+          formData.append("collegeName", collegeName);
+          formData.append("degree", degree);
+          formData.append("document", file);
+      
+          const res = await fetch("http://localhost:5000/api/credentials/create", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`   // DO NOT add Content-Type
+            },
+            body: formData
+          });
+      
+          const data = await res.json();
+          console.log("UPLOAD RESPONSE:", data);
+      
+          if (!res.ok) {
+            alert(data.msg || "Upload failed");
+            return;
+          }
+      
+          setResult(data.credential);
+      
+          // Reset fields
+          setFile(null);
+          setRollNo('');
+          setStudentEmail('');
+          setCollegeName('');
+          setDegree('');
+      
+          alert("Certificate uploaded and saved in MongoDB!");
+      
+        } catch (error) {
+          console.error(error);
+          alert("Server error while uploading");
+        } finally {
+          setIsProcessing(false);
+        }
+      };
+      
 
     return (
         <div className="space-y-8 animate-fade-in max-w-4xl mx-auto">
@@ -68,27 +92,40 @@ const IssuerDashboard = () => {
                 </div>
 
                 <div className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <Input
-                            label="Student Roll No"
-                            placeholder="e.g. 2021CS01"
-                            value={studentAddress}
-                            onChange={(e) => setStudentAddress(e.target.value)}
-                        />
-                        <Input
-                            label="College Name"
-                            placeholder="e.g. Stanford University"
-                            value={collegeName}
-                            onChange={(e) => setCollegeName(e.target.value)}
-                        />
-                        <Input
-                            label="Degree Type"
-                            placeholder="e.g. Master of Science in CS"
-                            value={docType}
-                            onChange={(e) => setDocType(e.target.value)}
-                            className="md:col-span-2"
-                        />
-                    </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+  <Input
+    label="Student Roll No"
+    placeholder="e.g. 2021CS01"
+    value={rollNo}
+    onChange={(e) => setRollNo(e.target.value)}
+    className="bg-white text-slate-900"
+  />
+
+  <Input
+    label="Student Email"
+    placeholder="e.g. student@gmail.com"
+    value={studentEmail}
+    onChange={(e) => setStudentEmail(e.target.value)}
+    className="bg-white text-slate-900"
+  />
+
+  <Input
+    label="College Name"
+    placeholder="e.g. Stanford University"
+    value={collegeName}
+    onChange={(e) => setCollegeName(e.target.value)}
+    className="bg-white text-slate-900"
+  />
+
+  <Input
+    label="Degree Type"
+    placeholder="e.g. Master of Science in CS"
+    value={degree}
+    onChange={(e) => setDegree(e.target.value)}
+    className="md:col-span-2 bg-white text-slate-900"
+  />
+</div>
+
 
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-slate-600 ml-1">Document File</label>
@@ -136,42 +173,48 @@ const IssuerDashboard = () => {
                         className="w-full mt-2"
                         size="lg"
                         onClick={handleIssue}
-                        disabled={isProcessing || !file || !studentAddress}
+                        disabled={isProcessing || !file || !rollNo}
                         loading={isProcessing}
                     >
                         {isProcessing ? 'Uploading Certificate...' : 'Upload Certificate'}
                     </Button>
 
                     {result && (
-                        <div className="mt-6 p-4 rounded-xl bg-emerald-50 border border-emerald-100 animate-slide-up">
-                            <div className="flex items-center justify-between mb-3">
-                                <div className="flex items-center gap-2 text-emerald-700">
-                                    <CheckCircle size={20} />
-                                    <span className="font-bold">Minted Successfully</span>
-                                </div>
-                                <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold tracking-wider">CONFIRMED</span>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div className="p-3 bg-white rounded-lg border border-emerald-100 shadow-sm">
-                                    <span className="text-[10px] text-slate-500 uppercase tracking-wider block mb-1">IPFS Hash</span>
-                                    <span className="text-xs font-mono text-slate-700 truncate block">{result.ipfsHash}</span>
-                                </div>
-                                <div className="p-3 bg-white rounded-lg border border-emerald-100 shadow-sm">
-                                    <span className="text-[10px] text-slate-500 uppercase tracking-wider block mb-1">Tx Hash</span>
-                                    <span className="text-xs font-mono text-blue-600 cursor-pointer hover:underline truncate block">{result.txHash}</span>
-                                </div>
-                            </div>
+  <div className="mt-6 p-4 rounded-xl bg-emerald-50 border border-emerald-100 animate-slide-up">
+    <div className="flex items-center gap-2 text-emerald-700">
+      <CheckCircle size={20} />
+      <span className="font-bold">Certificate Uploaded Successfully</span>
+    </div>
 
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="w-full mt-3 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-100"
-                                onClick={() => setResult(null)}
-                            >
-                                Issue Another
-                            </Button>
-                        </div>
-                    )}
+    <div className="mt-3 space-y-1 text-sm text-slate-700">
+      <p><b>Roll No:</b> {result.rollNo}</p>
+      <p><b>Email:</b> {result.studentEmail}</p>
+      <p><b>College:</b> {result.collegeName}</p>
+      <p><b>Degree:</b> {result.degree}</p>
+
+      {result.pdfUrl && (
+        <a
+          href={`http://localhost:5000${result.pdfUrl}`}
+          target="_blank"
+          rel="noreferrer"
+          className="text-blue-600 underline"
+        >
+          View Uploaded PDF
+        </a>
+      )}
+    </div>
+
+    <Button
+      variant="ghost"
+      size="sm"
+      className="w-full mt-3 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-100"
+      onClick={() => setResult(null)}
+    >
+      Issue Another
+    </Button>
+  </div>
+)}
+
                 </div>
             </Card>
         </div>

@@ -6,7 +6,7 @@ const UniversityLogin = () => {
     return (
         <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
             <AuthForm
-                role="issuer"
+                role="university"
                 title="University"
                 subtitle=""
                 icon={Building2}

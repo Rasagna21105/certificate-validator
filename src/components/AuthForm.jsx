@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Button from './ui/Button';
 import { Mail, Lock, User, ArrowRight, ArrowLeft } from 'lucide-react';
+const API = "http://localhost:5000/api/auth";
 
 const AuthForm = ({ role, title, subtitle, icon: Icon, colorClass = "text-primary-600" }) => {
     const [isSignUp, setIsSignUp] = useState(false);
@@ -14,28 +15,77 @@ const AuthForm = ({ role, title, subtitle, icon: Icon, colorClass = "text-primar
         email: '',
         password: ''
     });
-
-    const handleSubmit = (e) => {
-        e.preventDefault();
-
-        if (isSignUp) {
-            // In a real app, you would call a signup API here
-            // For this demo, we simulate a successful signup and ask the user to login
-            alert("Account created successfully! Please sign in with your credentials.");
-            setIsSignUp(false);
-            setFormData(prev => ({ ...prev, password: '' })); // Clear password for security/UX
-            return;
-        }
-
-        // Handle Login
-        login(role);
-        navigate(`/${role}`);
-    };
-
     const handleChange = (e) => {
-        setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
-    };
-
+        setFormData(prev => ({
+          ...prev,
+          [e.target.name]: e.target.value
+        }));
+      };
+      
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+      
+        try {
+          if (isSignUp) {
+            // REGISTER
+            const res = await fetch(`${API}/register`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                name: formData.name,
+                email: formData.email,
+                password: formData.password,
+                role: role
+              })
+            });
+      
+            const data = await res.json();
+            if (!res.ok) {
+              alert(data.msg || "Signup failed");
+              return;
+            }
+      
+            alert("Account created successfully! Please sign in.");
+            setIsSignUp(false);
+            setFormData({ name: "", email: "", password: "" });
+            return;
+          }
+      
+          // LOGIN
+          const res = await fetch(`${API}/login`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              email: formData.email,
+              password: formData.password,
+              role: role
+            })
+          });
+      
+          const data = await res.json();
+      
+          if (!res.ok) {
+            alert(data.msg || "Login failed");
+            return;
+          }
+      
+          // store token
+          localStorage.setItem("token", data.token);
+          localStorage.setItem("user", JSON.stringify(data.user));
+      
+          login(data.user);   // update context
+          navigate(`/${role}`);
+      
+        } catch (error) {
+          console.error(error);
+          alert("Server not responding");
+        }
+      };
+      
     return (
         <div className="w-full max-w-md mx-auto animate-fade-in">
             <Button
